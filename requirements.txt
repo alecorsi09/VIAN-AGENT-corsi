@@ -1,0 +1,7 @@
+typer>=0.10.0
+spacy>=3.7.0
+textstat>=0.7.0
+rich>=13.0.0
+pydantic>=2.5.0
+python-docx>=0.8.11
+pytest>=8.0.0
