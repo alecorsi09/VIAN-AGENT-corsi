@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 
 
 class TextStats(BaseModel):
@@ -24,7 +24,20 @@ class GrammarReport(BaseModel):
     summary: str = "Nessuna anomalia strutturale rilevata."
 
 
+class StyleReport(BaseModel):
+    score: float
+    suggestions: List[str] = []
+
+
+class NarrativeReport(BaseModel):
+    dialogue_percentage: float
+    scene_changes: int
+    suggestions: List[str] = []
+
+
 class AnalysisReport(BaseModel):
     source: str
     stats: TextStats
-    grammar: GrammarReport
+    grammar: Optional[GrammarReport] = None
+    style: Optional[StyleReport] = None
+    narrative: Optional[NarrativeReport] = None

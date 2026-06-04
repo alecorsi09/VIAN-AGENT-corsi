@@ -8,6 +8,8 @@ from rich.prompt import Prompt
 
 from analyzers.grammar import analyze_text_grammar
 from analyzers.stats import analyze_text_stats
+from analyzers.style import analyze_text_style
+from analyzers.narrative import analyze_text_narrative
 from models.report import AnalysisReport
 from utils.file_handler import read_text_file
 from utils.output import print_analysis_report
@@ -28,9 +30,15 @@ def analyze(
         "-t",
         help="Testo da analizzare direttamente.",
     ),
+    analyses: str | None = typer.Option(
+        None,
+        "--analyses",
+        "-a",
+        help="Analisi da eseguire, separare con ',' (options: grammar,style,narrative). Se omesso verrà chiesto interattivamente.",
+    ),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Mostra dettagli di analisi"),
     json_output: bool = typer.Option(False, "--json", help="Stampa output JSON"),
-):
+) -> None:
     """Analizza un testo e mostra statistiche e suggerimenti base."""
     if file and text:
         console.print("[bold red]Errore:[/bold red] specifica solo un input: file o testo.")
@@ -91,9 +99,26 @@ def analyze(
         console.print(f"[bold red]Errore:[/bold red] {exc}")
         raise typer.Exit(code=1)
 
+    # determine analyses to run
+    if analyses:
+        chosen = {a.strip().lower() for a in analyses.split(",") if a.strip()}
+    else:
+        console.print(Panel("Seleziona le analisi da eseguire (separa con ','):\n1) grammar  2) style  3) narrative", title="Analisi disponibili", style="green"))
+        ans = Prompt.ask("Inserisci le analisi (es. grammar,style) o 'all' per tutte", default="grammar")
+        if ans.strip().lower() == "all":
+            chosen = {"grammar", "style", "narrative"}
+        else:
+            chosen = {a.strip().lower() for a in ans.split(",") if a.strip()}
+
     stats = analyze_text_stats(text_to_analyze)
-    grammar = analyze_text_grammar(text_to_analyze)
-    report = AnalysisReport(stats=stats, grammar=grammar, source=source)
+    report = AnalysisReport(source=source, stats=stats)
+
+    if "grammar" in chosen:
+        report.grammar = analyze_text_grammar(text_to_analyze)
+    if "style" in chosen:
+        report.style = analyze_text_style(text_to_analyze)
+    if "narrative" in chosen:
+        report.narrative = analyze_text_narrative(text_to_analyze)
 
     if json_output:
         console.print(report.model_dump_json(indent=2), soft_wrap=True)
